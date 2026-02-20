@@ -1,3 +1,6 @@
+"""Allow running as ``python -m opencliwe``."""
+
 from opencliwe.cli import main
 
-main()
+if __name__ == "__main__":
+    main()

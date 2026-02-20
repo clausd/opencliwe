@@ -1,3 +1,5 @@
+"""WebSocket connection to an OpenClaw gateway with RPC dispatch."""
+
 from __future__ import annotations
 
 import asyncio
@@ -8,7 +10,7 @@ from typing import Any, Callable
 from websockets.asyncio.client import connect as ws_connect
 
 from .device import DeviceIdentity
-from .protocol import make_connect_params, make_req, parse_frame
+from .protocol import make_connect_params, make_req
 from .types import Config
 
 log = logging.getLogger(__name__)
@@ -33,22 +35,21 @@ class GatewayConnection:
 
         # 1. Receive challenge
         raw = await asyncio.wait_for(self.ws.recv(), timeout=10)
-        challenge = parse_frame(raw)
+        challenge = json.loads(raw)
         log.debug("Challenge: %s", challenge)
         if challenge.get("type") != "event" or challenge.get("event") != "connect.challenge":
             raise RuntimeError(f"Expected connect.challenge, got: {challenge}")
 
         nonce = challenge["payload"]["nonce"]
-        ts = challenge["payload"]["ts"]
 
         # 2. Send connect with Ed25519 device signing
-        params = make_connect_params(self.config, self.device, nonce, ts)
+        params = make_connect_params(self.config, self.device, nonce)
         req_id, frame = make_req("connect", params)
         await self.ws.send(frame)
 
         # 3. Receive hello-ok
         raw = await asyncio.wait_for(self.ws.recv(), timeout=10)
-        resp = parse_frame(raw)
+        resp = json.loads(raw)
         log.debug("Connect response: %s", resp)
         if not resp.get("ok"):
             raise RuntimeError(f"Connection rejected: {resp.get('error', resp)}")
@@ -66,7 +67,7 @@ class GatewayConnection:
                    timeout: float = 60.0) -> dict[str, Any]:
         """Send an RPC request and await its response."""
         req_id, frame = make_req(method, params)
-        fut = asyncio.get_event_loop().create_future()
+        fut = asyncio.get_running_loop().create_future()
         self._pending[req_id] = fut
         await self.ws.send(frame)
         log.debug("→ %s %s", method, req_id)
@@ -85,7 +86,7 @@ class GatewayConnection:
     async def _recv_loop(self) -> None:
         try:
             async for raw in self.ws:
-                msg = parse_frame(raw)
+                msg = json.loads(raw)
                 mtype = msg.get("type")
                 if mtype == "res":
                     fut = self._pending.get(msg.get("id"))
@@ -118,6 +119,7 @@ class GatewayConnection:
             pass
 
     async def close(self) -> None:
+        """Shut down background tasks and close the WebSocket."""
         if self._recv_task:
             self._recv_task.cancel()
         if self._tick_task:

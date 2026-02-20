@@ -125,6 +125,8 @@ oc.run(
 | `opencliwe chat --no-tunnel` | Chat without SSH tunnel (gateway already reachable) |
 | `opencliwe chat --agent worker` | Chat with a specific agent |
 | `opencliwe send "message"` | Send one message, print response, exit |
+| `opencliwe send "msg" --no-tunnel` | One-shot without SSH tunnel |
+| `opencliwe send "msg" --agent worker` | One-shot targeting a specific agent |
 
 ## Config
 
@@ -167,7 +169,7 @@ Environment variables override the config file.
 ## How it works
 
 1. **SSH tunnel** (if configured): spawns `ssh -N -L 18789:127.0.0.1:18789 user@host`
-2. **Device identity**: generates an Ed25519 keypair (stored in `~/.opencliwe/device.json`), signs the gateway's challenge nonce to prove identity
+2. **Device identity**: generates an Ed25519 keypair (stored in `~/.opencliwe/device.json`), signs the gateway's challenge nonce to prove identity. Deleting `device.json` will generate a fresh keypair on next connect
 3. **WebSocket handshake**: connects to the gateway using the [OpenClaw gateway protocol](https://docs.openclaw.ai/cli/gateway) (challenge → signed connect → hello-ok with operator scopes)
 4. **Chat**: sends messages via `chat.send` RPC, receives streamed responses via `agent` and `chat` events
 5. **Commands**: watches agent responses for `/command` patterns, dispatches to registered Python functions, sends results back

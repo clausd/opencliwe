@@ -1,3 +1,5 @@
+"""Configuration loading from TOML file and environment variables."""
+
 from __future__ import annotations
 
 import os

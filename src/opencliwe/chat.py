@@ -1,3 +1,5 @@
+"""Interactive and headless chat sessions with an OpenClaw agent."""
+
 from __future__ import annotations
 
 import asyncio
@@ -87,9 +89,10 @@ class ChatSession:
         elif stream == "lifecycle":
             phase = data.get("phase", "")
             if phase == "end":
-                # Small delay to let the chat:final event arrive first
-                # If chat:final already set _response_done, this is a no-op
-                asyncio.get_event_loop().call_later(0.5, self._response_done.set)
+                # The gateway fires lifecycle:end before chat:final in some
+                # cases.  A short delay lets the final message arrive first;
+                # if chat:final already set _response_done this is a no-op.
+                asyncio.get_running_loop().call_later(0.5, self._response_done.set)
 
     def _handle_chat_event(self, payload: dict[str, Any]) -> None:
         state = payload.get("state", "")

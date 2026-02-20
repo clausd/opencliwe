@@ -1,3 +1,5 @@
+"""OpenClaw gateway protocol v3: JSON frame builders."""
+
 from __future__ import annotations
 
 import json
@@ -10,23 +12,28 @@ from .types import Config
 
 PROTOCOL_VERSION = 3
 CLIENT_ID = "cli"
-CLIENT_VERSION = "0.1.0"
 CLIENT_MODE = "cli"
 
 SCOPES = ["operator.admin", "operator.approvals", "operator.pairing"]
 
 
+def _client_version() -> str:
+    """Read version from package metadata (avoids hardcoded drift)."""
+    from . import __version__
+    return __version__
+
+
 def make_req(method: str, params: dict[str, Any] | None = None) -> tuple[str, str]:
     """Build a request frame. Returns (request_id, json_string)."""
     req_id = uuid.uuid4().hex[:8]
-    msg = {"type": "req", "id": req_id, "method": method}
+    msg: dict[str, Any] = {"type": "req", "id": req_id, "method": method}
     if params:
         msg["params"] = params
     return req_id, json.dumps(msg)
 
 
 def make_connect_params(
-    config: Config, device: DeviceIdentity, nonce: str, ts: int
+    config: Config, device: DeviceIdentity, nonce: str
 ) -> dict[str, Any]:
     """Build the connect method params with Ed25519 device signing."""
     signed_at_ms = int(time.time() * 1000)
@@ -46,7 +53,7 @@ def make_connect_params(
         "maxProtocol": PROTOCOL_VERSION,
         "client": {
             "id": CLIENT_ID,
-            "version": CLIENT_VERSION,
+            "version": _client_version(),
             "platform": "python",
             "mode": CLIENT_MODE,
         },
@@ -60,8 +67,3 @@ def make_connect_params(
         params["auth"] = {"token": config.token}
 
     return params
-
-
-def parse_frame(raw: str) -> dict[str, Any]:
-    """Parse a raw JSON frame from the gateway."""
-    return json.loads(raw)

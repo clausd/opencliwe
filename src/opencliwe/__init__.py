@@ -5,7 +5,8 @@ from __future__ import annotations
 import asyncio
 
 from .commands import CommandRegistry
-from .types import Config
+
+__all__ = ["command", "run", "__version__"]
 
 __version__ = "0.1.0"
 

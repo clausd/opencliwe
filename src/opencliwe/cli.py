@@ -1,3 +1,5 @@
+"""CLI entry point: init, chat, and send subcommands."""
+
 from __future__ import annotations
 
 import argparse
@@ -30,6 +32,8 @@ def main():
     send_p = sub.add_parser("send", help="Send a single message and print response")
     send_p.add_argument("message", help="Message text")
     send_p.add_argument("--no-tunnel", action="store_true", help="Skip SSH tunnel")
+    send_p.add_argument("--agent", help="Agent ID override")
+    send_p.add_argument("--session", help="Session key override")
 
     args = parser.parse_args()
 
@@ -72,7 +76,7 @@ async def _run_session(args, callback):
         await conn.connect()
         await callback(conn, cfg)
     except KeyboardInterrupt:
-        pass
+        print("\nInterrupted.", file=sys.stderr)
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         logging.getLogger(__name__).debug("", exc_info=True)

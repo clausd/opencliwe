@@ -7,7 +7,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from nacl.signing import SigningKey, VerifyKey
+import logging
+
+from nacl.signing import SigningKey
 
 from .config import CONFIG_DIR
 
@@ -29,7 +31,7 @@ class DeviceIdentity:
 
     def __init__(self, signing_key: SigningKey):
         self._sk = signing_key
-        self._vk: VerifyKey = signing_key.verify_key
+        self._vk = signing_key.verify_key
         self.public_key_bytes: bytes = bytes(self._vk)
         self.private_key_bytes: bytes = bytes(signing_key)
         self.device_id: str = hashlib.sha256(self.public_key_bytes).hexdigest()
@@ -100,7 +102,9 @@ class DeviceIdentity:
                 if identity.device_id == data.get("deviceId"):
                     return identity
             except Exception:
-                pass
+                logging.getLogger(__name__).warning(
+                    "Corrupt device identity at %s — generating new keypair", DEVICE_FILE
+                )
 
         identity = cls(SigningKey.generate())
         identity.save()
